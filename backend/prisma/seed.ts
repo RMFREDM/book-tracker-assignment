@@ -1,6 +1,7 @@
 import { faker } from "@faker-js/faker";
 import { PrismaClient } from "@prisma/client";
 import { generateUserData } from "./generate-book-data";
+
 const prisma = new PrismaClient();
 
 // create the function to seed the database
