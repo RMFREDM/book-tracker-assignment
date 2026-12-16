@@ -2,6 +2,7 @@ import express from "express";
 import { PrismaClient } from "@prisma/client";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import auth, { CustomRequest } from "./auth";
 
 /* ---------- Creating the App ---------- */
 
@@ -93,12 +94,20 @@ app.post("/login", async (req, res) => {
 
 // add a get endpoint at books that returns all of the current user's books
 // NOTE: until the login process is created and this endpoint is subsequently updated, it will return all books in the database
-app.get("/books", async (req, res) => {
+app.get("/books", auth, async (req: CustomRequest, res) => {
 	try {
-		// retrieve the books
-		const books = await prisma.book.findMany();
+		// ensure the user is logged in
+		const user = req.user;
+		if (!user) throw new Error("Invalid login");
 
-		// return all the books
+		// retrieve the user's books
+		const books = await prisma.book.findMany({
+			where: {
+				userEmail: user.email,
+			},
+		});
+
+		// return the books
 		res.status(200).json({ books: books });
 	} catch (error) {
 		console.log(error);
