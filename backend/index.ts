@@ -1,6 +1,7 @@
 import express from "express";
 import { PrismaClient } from "@prisma/client";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
 
 /* ---------- Creating the App ---------- */
 
@@ -23,11 +24,13 @@ app.post("/signup", async (req, res) => {
 		if (!email) throw new Error("Email is required");
 		if (!password) throw new Error("Password is required");
 
-		// create the user
+		// hash the password and create the user
+		const salt = await bcrypt.genSalt(8);
+		const hashedPassword = await bcrypt.hash(password, salt);
 		await prisma.user.create({
 			data: {
 				email,
-				password,
+				password: hashedPassword,
 			},
 		});
 
@@ -62,8 +65,11 @@ app.post("/login", async (req, res) => {
 			throw new Error("Email is not associated with an account");
 
 		// compare the passwords and create a jwt if they match
-		if (password !== existingUser.password)
-			throw new Error("Password is incorrect");
+		const passwordsMatch = await bcrypt.compare(
+			password,
+			existingUser.password,
+		);
+		if (!passwordsMatch) throw new Error("Password is incorrect");
 
 		const token = jwt.sign(
 			{ id: existingUser.id, email },
