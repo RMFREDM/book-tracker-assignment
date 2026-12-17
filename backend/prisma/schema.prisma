@@ -19,7 +19,7 @@ model Book {
   title     String
   author    String
   genre     String
-  status    Status
+  status    Status @default(TO_READ)
   user    User     @relation(fields: [userEmail], references: [email])
   userEmail  String
 }

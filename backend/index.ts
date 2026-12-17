@@ -1,5 +1,5 @@
 import express from "express";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Status } from "@prisma/client";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import auth, { CustomRequest } from "./auth";
@@ -13,7 +13,7 @@ const prisma = new PrismaClient();
 
 /* ---------- User Endpoints ---------- */
 
-// add a post endpoint that creates a new user
+// create a post endpoint that creates a new user
 app.post("/signup", async (req, res) => {
 	try {
 		// access the request's body
@@ -44,7 +44,7 @@ app.post("/signup", async (req, res) => {
 	}
 });
 
-// add a post endpoint that logs a user in and returns a JSON Web Token (jwt)
+// create a post endpoint that logs a user in and returns a JSON Web Token (jwt)
 app.post("/login", async (req, res) => {
 	try {
 		// access the request's body
@@ -92,8 +92,7 @@ app.post("/login", async (req, res) => {
 
 /* ---------- Book Endpoints ---------- */
 
-// add a get endpoint at books that returns all of the current user's books
-// NOTE: until the login process is created and this endpoint is subsequently updated, it will return all books in the database
+// create a get endpoint that returns all of the current user's books
 app.get("/books", auth, async (req: CustomRequest, res) => {
 	try {
 		// ensure the user is logged in
@@ -109,6 +108,54 @@ app.get("/books", auth, async (req: CustomRequest, res) => {
 
 		// return the books
 		res.status(200).json({ books: books });
+	} catch (error) {
+		console.log(error);
+		res.status(400).json({
+			message: `${error}`,
+		});
+	}
+});
+
+// create an endpoint that allows for the creation of new books
+app.post("/books", auth, async (req: CustomRequest, res) => {
+	try {
+		// ensure the user is logged in
+		const user = req.user;
+		if (!user) throw new Error("Invalid login");
+
+		// access the request's body
+		const body: {
+			title: string;
+			author: string;
+			genre: string;
+			status?: Status;
+		} = req.body;
+		if (!body) throw new Error("body missing");
+		const { title, author, genre, status } = body;
+
+		// ensure required data exists
+		if (!title) throw new Error("Title is required");
+		if (!author) throw new Error("Author is required");
+		if (!genre) throw new Error("Genre is required");
+
+		// create the new book
+		const createdBook = await prisma.book.create({
+			data: {
+				title,
+				author,
+				genre,
+				status: status as Status,
+				userEmail: user.email,
+			},
+			select: {
+				id: true,
+			},
+		});
+
+		// log the books creation
+		res.status(200).json({
+			message: `Successfully created book with id ${createdBook.id}`,
+		});
 	} catch (error) {
 		console.log(error);
 		res.status(400).json({
