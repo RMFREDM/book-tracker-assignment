@@ -137,6 +137,13 @@ app.post("/books", auth, async (req: CustomRequest, res) => {
 		if (!title) throw new Error("Title is required");
 		if (!author) throw new Error("Author is required");
 		if (!genre) throw new Error("Genre is required");
+		if (
+			status &&
+			status !== "TO_READ" &&
+			status !== "READING" &&
+			status !== "FINISHED"
+		)
+			throw new Error("Invalid status");
 
 		// create the new book
 		const createdBook = await prisma.book.create({
@@ -155,6 +162,67 @@ app.post("/books", auth, async (req: CustomRequest, res) => {
 		// log the books creation
 		res.status(200).json({
 			message: `Successfully created book with id ${createdBook.id}`,
+		});
+	} catch (error) {
+		console.log(error);
+		res.status(400).json({
+			message: `${error}`,
+		});
+	}
+});
+
+// create an endpoint that allows for the editing of old books
+app.put("/books/:id", auth, async (req: CustomRequest, res) => {
+	try {
+		// ensure the user is logged in
+		const user = req.user;
+		if (!user) throw new Error("Invalid login");
+
+		// ensure the book id is valid and that the book belongs to the user
+		const depricatedBook = await prisma.book.findUnique({
+			where: { id: req.params.id as string },
+		});
+		if (!depricatedBook || user.email !== depricatedBook.userEmail)
+			throw new Error("Invalid id");
+
+		// access the request's body
+		const body: {
+			title: string;
+			author: string;
+			genre: string;
+			status?: Status;
+		} = req.body;
+		if (!body) throw new Error("body missing");
+		const { title, author, genre, status } = body;
+
+		// ensure required data exists
+		if (!title) throw new Error("Title is required");
+		if (!author) throw new Error("Author is required");
+		if (!genre) throw new Error("Genre is required");
+		if (
+			status &&
+			status !== "TO_READ" &&
+			status !== "READING" &&
+			status !== "FINISHED"
+		)
+			throw new Error("Invalid status");
+
+		// edit the book
+		await prisma.book.update({
+			where: {
+				id: req.params.id as string,
+			},
+			data: {
+				title,
+				author,
+				genre,
+				status: status as Status,
+			},
+		});
+
+		// log the books creation
+		res.status(200).json({
+			message: `Successfully edited the book`,
 		});
 	} catch (error) {
 		console.log(error);
