@@ -171,7 +171,7 @@ app.post("/books", auth, async (req: CustomRequest, res) => {
 	}
 });
 
-// create an endpoint that allows for the editing of old books
+// create an endpoint that allows for the editing of books
 app.put("/books/:id", auth, async (req: CustomRequest, res) => {
 	try {
 		// ensure the user is logged in
@@ -220,9 +220,42 @@ app.put("/books/:id", auth, async (req: CustomRequest, res) => {
 			},
 		});
 
-		// log the books creation
+		// log the books successful edit
 		res.status(200).json({
 			message: `Successfully edited the book`,
+		});
+	} catch (error) {
+		console.log(error);
+		res.status(400).json({
+			message: `${error}`,
+		});
+	}
+});
+
+// create an endpoint that allows for the deletion of books
+app.delete("/books/:id", auth, async (req: CustomRequest, res) => {
+	try {
+		// ensure the user is logged in
+		const user = req.user;
+		if (!user) throw new Error("Invalid login");
+
+		// ensure the book id is valid and that the book belongs to the user
+		const depricatedBook = await prisma.book.findUnique({
+			where: { id: req.params.id as string },
+		});
+		if (!depricatedBook || user.email !== depricatedBook.userEmail)
+			throw new Error("Invalid id");
+
+		// delete the book
+		await prisma.book.delete({
+			where: {
+				id: req.params.id as string,
+			},
+		});
+
+		// log the books deletion
+		res.status(200).json({
+			message: `Successfully deleted the book`,
 		});
 	} catch (error) {
 		console.log(error);
