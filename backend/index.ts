@@ -99,10 +99,20 @@ app.get("/books", auth, async (req: CustomRequest, res) => {
 		const user = req.user;
 		if (!user) throw new Error("Invalid login");
 
+		// validate the status
+		let status: Status | undefined;
+		if (
+			req.query.status === "TO_READ" ||
+			req.query.status === "READING" ||
+			req.query.status === "FINISHED"
+		)
+			status = req.query.status;
+
 		// retrieve the user's books
 		const books = await prisma.book.findMany({
 			where: {
 				userEmail: user.email,
+				status,
 			},
 		});
 
